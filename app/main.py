@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -15,7 +15,7 @@ from . import actions, advisor, demo, jobs, plans, store
 from .rgw import ADMIN_CMD, BUCKET_RE, UID_RE, RGWClient, RGWError
 from .pve import PVEClient, PVEError
 
-VERSION = "0.6.0"
+VERSION = "0.6.1"
 STATIC = Path(__file__).parent / "static"
 
 app = FastAPI(title="Ceph Assist", version=VERSION)
@@ -704,6 +704,22 @@ async def rgw_bucket_delete(name: str, confirm: str = "", purge: bool = True):
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
+NO_CACHE = {"Cache-Control": "no-cache"}
+
+
+@app.middleware("http")
+async def revalidate_static(request, call_next):
+    # Le navigateur doit revérifier les scripts à chaque chargement :
+    # sinon une mise à jour garde l'ancien app.js en cache.
+    resp = await call_next(request)
+    if request.url.path.startswith("/static/"):
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 @app.get("/")
 async def index():
-    return FileResponse(STATIC / "index.html")
+    # ?v=<version> sur chaque fichier : une nouvelle version force un nouveau téléchargement.
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    html = re.sub(r'(/static/[\w.-]+\.(?:js|css))"', rf'\1?v={VERSION}"', html)
+    return HTMLResponse(html, headers=NO_CACHE)
