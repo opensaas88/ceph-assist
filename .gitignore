@@ -1,0 +1,12 @@
+# Secrets et données locales
+.env
+data/
+*.keyring
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Système
+.DS_Store

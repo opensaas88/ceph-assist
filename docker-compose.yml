@@ -1,0 +1,16 @@
+services:
+  ceph-assist:
+    build: .
+    image: ceph-assist:0.6.0
+    container_name: ceph-assist
+    ports:
+      - "8080:8080"
+    volumes:
+      - ceph-assist-data:/data   # clusters enregistrés (jetons inclus), journal d'audit, historique des tâches
+    env_file:
+      - path: .env
+        required: false
+    restart: unless-stopped
+
+volumes:
+  ceph-assist-data:
